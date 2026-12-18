@@ -1,0 +1,25 @@
+routers:
+  r1:
+    hostname: R1-0850
+    mgmt: 172.20.50.11
+    loopback: 10.108.50.1/32
+    lan: 10.108.150.1/26
+    links:
+      - {name: l12, address: 10.8.50.1/29, peer: r2}
+      - {name: l13, address: 10.8.50.9/29, peer: r3}
+  r2:
+    hostname: R2-0850
+    mgmt: 172.20.50.12
+    loopback: 10.108.50.2/32
+    lan: 10.108.150.65/26
+    links:
+      - {name: l12, address: 10.8.50.2/29, peer: r1}
+      - {name: l23, address: 10.8.50.17/29, peer: r3}
+  r3:
+    hostname: R3-0850
+    mgmt: 172.20.50.13
+    loopback: 10.108.50.3/32
+    lan: 10.108.150.129/26
+    links:
+      - {name: l13, address: 10.8.50.10/29, peer: r1}
+      - {name: l23, address: 10.8.50.18/29, peer: r2}
