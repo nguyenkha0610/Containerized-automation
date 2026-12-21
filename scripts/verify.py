@@ -6,6 +6,9 @@ import ipaddress
 import os
 import re
 from pathlib import Path
+import time
+import io
+from contextlib import redirect_stdout
 
 from netmiko import ConnectHandler
 from deploy import load_inventory, error_lines, ANSI_ESCAPE_RE
@@ -149,6 +152,43 @@ def verify_router(router_key, router, routers, password):
     return all(results)
 
 
+def save_router(router, password):
+    hostname = router["hostname"]
+
+    device = {
+        "device_type": "generic",
+        "host": router["mgmt"],
+        "username": os.environ.get("NET_USER", "netadmin"),
+        "password": password,
+        "port": 22,
+        "conn_timeout": 20,
+        "auth_timeout": 20,
+        "banner_timeout": 20,
+        "fast_cli": False,
+    }
+
+    try:
+        with ConnectHandler(**device) as connection:
+            output = read_command(connection, "write memory")
+
+        if output is None:
+            return report(False, f"{hostname}: Save failed")
+
+        if "[OK]" not in output or re.search(
+            r"error|failed|denied|cannot|can't",
+            output,
+            re.IGNORECASE,
+        ):
+            return report(False, f"{hostname}: Save not confirmed")
+
+        return report(True, f"{hostname}: Configuration saved")
+
+    except Exception as exc:
+        return report(
+            False, f"{hostname}: Save failed ({type(exc).__name__})"
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Verify FRR router configuration"
@@ -160,7 +200,24 @@ def main():
         default=DEFAULT_INVENTORY,
     )
 
+    parser.add_argument(
+        "--save",
+        action="store_true",
+        help="Save only after all routers pass verification",
+    )
+
+    parser.add_argument(
+        "--wait",
+        type=int,
+        default=45,
+        help="OSPF convergence wait time in seconds",
+    )
+
     args = parser.parse_args()
+
+    if args.wait < 0:
+        print("[FAIL] Invalid wait time")
+        return 1
 
     password = os.environ.get("NET_PASS")
 
@@ -175,22 +232,55 @@ def main():
         return 1
 
     routers = inventory["routers"]
-    results = []
+    deadline = time.monotonic() + args.wait
+    attempt = 0
 
-    for key, router in routers.items():
-        results.append(
-            verify_router(key, router, routers, password)
-        )
+    while True:
+        attempt += 1
+        buffer = io.StringIO()
+        results = []
 
-    print(f"\nVerified routers: {sum(results)}/{len(routers)}")
+        print(f"[INFO] Verification attempt {attempt}")
 
-    if all(results):
-        print("RESULT: PASS")
-        return 0
+        with redirect_stdout(buffer):
+            for key, router in routers.items():
+                results.append(
+                    verify_router(key, router, routers, password)
+                )
 
-    print("RESULT: FAIL")
-    return 1
+        print(f"[INFO] Verified routers: {sum(results)}/{len(routers)}")
+
+        if all(results):
+            print(buffer.getvalue(), end="")
+            break
+
+        remaining = deadline - time.monotonic()
+
+        if remaining <= 0:
+            print(buffer.getvalue(), end="")
+            print("[INFO] Configuration was NOT saved")
+            print("RESULT: FAIL")
+            return 1
+
+        delay = min(5, remaining)
+        print(f"[INFO] Waiting {delay:.1f}s before retry...")
+        time.sleep(delay)
+
+    if args.save:
+        print("\n===== SAVING CONFIGURATION =====")
+
+        for router in routers.values():
+            if not save_router(router, password):
+                print("[FAIL] Save operation incomplete")
+                print("RESULT: FAIL")
+                return 1
+    else:
+        print("[INFO] Verification only. Configuration was NOT saved")
+
+    print("\nRESULT: PASS")
+    return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
