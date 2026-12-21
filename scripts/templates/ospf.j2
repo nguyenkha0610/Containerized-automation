@@ -1,0 +1,8 @@
+! Generated from scripts/inventory.yaml. Do not edit router addresses here.
+interface lo
+ ip address {{ loopback }}
+!
+router ospf
+ ospf router-id {{ loopback_ip }}
+{% for prefix in ospf_networks %} network {{ prefix }} area 0.0.0.0
+{% endfor %}!

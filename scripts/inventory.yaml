@@ -1,3 +1,7 @@
+# B01 — Inventory của đồ án 3, nhóm 0850 (K=0850, X=8, Y=50).
+# mgmt: địa chỉ SSH để netauto quản trị router; không quảng bá vào OSPF.
+# loopback, lan và links: các mạng được template Jinja2 dùng để tạo OSPF area 0.
+# Mọi địa chỉ riêng của nhóm được khai báo tại đây, không ghi cứng trong deploy.py.
 routers:
   r1:
     hostname: R1-0850

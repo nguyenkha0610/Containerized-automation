@@ -1,0 +1,41 @@
+
+===== r1 | R1-0850 | mgmt 172.20.50.11 =====
+! Generated from scripts/inventory.yaml. Do not edit router addresses here.
+interface lo
+ ip address 10.108.50.1/32
+!
+router ospf
+ ospf router-id 10.108.50.1
+ network 10.8.50.0/29 area 0.0.0.0
+ network 10.8.50.8/29 area 0.0.0.0
+ network 10.108.50.1/32 area 0.0.0.0
+ network 10.108.150.0/26 area 0.0.0.0
+!
+
+===== r2 | R2-0850 | mgmt 172.20.50.12 =====
+! Generated from scripts/inventory.yaml. Do not edit router addresses here.
+interface lo
+ ip address 10.108.50.2/32
+!
+router ospf
+ ospf router-id 10.108.50.2
+ network 10.8.50.0/29 area 0.0.0.0
+ network 10.8.50.16/29 area 0.0.0.0
+ network 10.108.50.2/32 area 0.0.0.0
+ network 10.108.150.64/26 area 0.0.0.0
+!
+
+===== r3 | R3-0850 | mgmt 172.20.50.13 =====
+! Generated from scripts/inventory.yaml. Do not edit router addresses here.
+interface lo
+ ip address 10.108.50.3/32
+!
+router ospf
+ ospf router-id 10.108.50.3
+ network 10.8.50.8/29 area 0.0.0.0
+ network 10.8.50.16/29 area 0.0.0.0
+ network 10.108.50.3/32 area 0.0.0.0
+ network 10.108.150.128/26 area 0.0.0.0
+!
+
+[PASS] Dry-run completed. No SSH connection and no router changes were made.
