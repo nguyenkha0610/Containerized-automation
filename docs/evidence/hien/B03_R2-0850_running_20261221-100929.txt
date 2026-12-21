@@ -1,0 +1,24 @@
+﻿Building configuration...
+
+Current configuration:
+!
+frr version 8.4.4
+frr defaults traditional
+hostname R2-0850
+domainname localdomain
+no ipv6 forwarding
+service integrated-vtysh-config
+!
+interface lo
+ ip address 10.108.50.2/32
+exit
+!
+router ospf
+ ospf router-id 10.108.50.2
+ network 10.8.50.0/29 area 0.0.0.0
+ network 10.8.50.16/29 area 0.0.0.0
+ network 10.108.50.2/32 area 0.0.0.0
+ network 10.108.150.64/26 area 0.0.0.0
+exit
+!
+end

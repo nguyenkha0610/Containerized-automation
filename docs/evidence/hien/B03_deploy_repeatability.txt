@@ -1,0 +1,20 @@
+=== Deploy confirmation 1 ===
+[PASS] r1 (R1-0850): configuration applied; not saved
+
+[PASS] r2 (R2-0850): configuration applied; not saved
+
+[PASS] r3 (R3-0850): configuration applied; not saved
+
+[PASS] Deployment completed on all routers. Configuration was NOT saved.
+
+Exit code: 0
+=== Deploy confirmation 2 ===
+[PASS] r1 (R1-0850): configuration applied; not saved
+
+[PASS] r2 (R2-0850): configuration applied; not saved
+
+[PASS] r3 (R3-0850): configuration applied; not saved
+
+[PASS] Deployment completed on all routers. Configuration was NOT saved.
+
+Exit code: 0
