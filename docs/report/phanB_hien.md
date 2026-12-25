@@ -136,13 +136,35 @@ Dry-run không tạo kết nối SSH và không thay đổi cấu hình router.
 
 ### B.4.4. Kiểm thử deploy thật
 
-Trước khi triển khai, thực hiện sao lưu thủ công running-config của ba router vào thư mục `scripts/backups/`.
+Để kiểm tra khả năng sao lưu và triển khai cấu hình thực tế, thực hiện quy trình backup trước mỗi lần deploy. Chương trình `backup.py` được sử dụng để lấy `show running-config` của cả ba router và lưu vào thư mục `scripts/backups/`.
+
+**Lần thực hiện thứ nhất**
+
+**Bước 1: Sao lưu cấu hình trước khi deploy**
+
+Thực hiện lệnh:
+
+`docker compose exec netauto python backup.py`
+
+Kết quả:
+
+| Router | File backup | Kết quả |
+|---|---|---|
+| R1-0850 | `R1-0850-20261222-003204-256915.cfg` | PASS |
+| R2-0850 | `R2-0850-20261222-003204-256915.cfg` | PASS |
+| R3-0850 | `R3-0850-20261222-003204-256915.cfg` | PASS |
+
+Chương trình thông báo `Backup completed: 3/3 routers`.
+
+Exit code: 0.
+
+**Bước 2: Triển khai cấu hình**
 
 Thực hiện lệnh:
 
 `docker compose exec netauto python deploy.py`
 
-**Kết quả lần triển khai thứ nhất:**
+Kết quả:
 
 | Router | Kết quả |
 |---|---|
@@ -156,16 +178,35 @@ Thông báo kết thúc:
 
 Exit code: 0.
 
-Sau đó kiểm tra `show running-config` trên cả ba router. Kết quả xác nhận:
+**Lần thực hiện thứ hai**
 
-- R1 có loopback `10.108.50.1/32` và OSPF router ID `10.108.50.1`.
-- R2 có loopback `10.108.50.2/32` và OSPF router ID `10.108.50.2`.
-- R3 có loopback `10.108.50.3/32` và OSPF router ID `10.108.50.3`.
-- Các mạng link, LAN và loopback được khai báo đúng theo inventory.
+Để kiểm tra khả năng chạy lặp lại, tiếp tục thực hiện backup trước khi chạy deploy lần thứ hai, không thay đổi inventory hoặc template.
 
-**Kết quả lần triển khai thứ hai:**
+**Bước 1: Sao lưu cấu hình trước lần deploy thứ hai**
 
-Tiếp tục chạy lại lệnh `python deploy.py` mà không thay đổi inventory hoặc template.
+Thực hiện lệnh:
+
+`docker compose exec netauto python backup.py`
+
+Kết quả:
+
+| Router | File backup | Kết quả |
+|---|---|---|
+| R1-0850 | `R1-0850-20261222-003434-836550.cfg` | PASS |
+| R2-0850 | `R2-0850-20261222-003434-836550.cfg` | PASS |
+| R3-0850 | `R3-0850-20261222-003434-836550.cfg` | PASS |
+
+Chương trình thông báo `Backup completed: 3/3 routers`.
+
+Exit code: 0.
+
+**Bước 2: Triển khai cấu hình lần thứ hai**
+
+Thực hiện lại lệnh:
+
+`docker compose exec netauto python deploy.py`
+
+Kết quả:
 
 | Router | Kết quả |
 |---|---|
@@ -179,7 +220,37 @@ Thông báo kết thúc:
 
 Exit code: 0.
 
-Kết quả hai lần triển khai liên tiếp đều thành công, đáp ứng yêu cầu chạy lại deploy.py không gây lỗi.
+**Kiểm tra running-config trên ba router**
+
+Sau khi triển khai, thực hiện lệnh `show running-config` trên từng router và lưu kết quả vào các file minh chứng:
+
+- `docker compose exec r1 vtysh -c "show running-config"`
+- `docker compose exec r2 vtysh -c "show running-config"`
+- `docker compose exec r3 vtysh -c "show running-config"`
+
+Kết quả kiểm tra:
+
+| Router | Hostname | Loopback | OSPF Router ID |
+|---|---|---|---|
+| R1 | R1-0850 | 10.108.50.1/32 | 10.108.50.1 |
+| R2 | R2-0850 | 10.108.50.2/32 | 10.108.50.2 |
+| R3 | R3-0850 | 10.108.50.3/32 | 10.108.50.3 |
+
+Các file running-config cũng ghi nhận những khai báo OSPF tương ứng với từng router:
+
+- R1: các mạng `10.8.50.0/29`, `10.8.50.8/29`, `10.108.50.1/32` và `10.108.150.0/26`.
+- R2: các mạng `10.8.50.0/29`, `10.8.50.16/29`, `10.108.50.2/32` và `10.108.150.64/26`.
+- R3: các mạng `10.8.50.8/29`, `10.8.50.16/29`, `10.108.50.3/32` và `10.108.150.128/26`.
+
+Như vậy, kết quả `show running-config` xác nhận các câu lệnh cấu hình interface loopback, OSPF router ID và các khai báo network đã được áp dụng trên cả ba router.
+
+**Kết luận kiểm thử B04**
+
+- Chương trình `backup.py` sao lưu thành công cả ba router trước mỗi lần deploy.
+- Hai lần chạy `deploy.py` đều triển khai cấu hình thành công trên cả ba router.
+- Cả hai lần deploy đều trả exit code 0 và không tự động lưu cấu hình.
+- Running-config của ba router xác nhận các câu lệnh cấu hình đã được áp dụng.
+- Chạy deploy lặp lại không phát sinh lỗi.
 
 ### B.4.5. Kiểm thử xử lý lỗi
 
@@ -212,12 +283,14 @@ Qua quá trình triển khai và kiểm thử, phần cấu hình tự động �
 | Inventory ba router | Đạt |
 | Template Jinja2 | Đạt |
 | OSPF router ID | Đúng theo loopback |
-| Quảng bá link, LAN, loopback | Đạt |
-| Loại trừ mạng mgmt | Đạt |
+| Khai báo các mạng link, LAN và loopback | Đã được cấu hình |
+| Loại trừ mạng mgmt khỏi cấu hình OSPF | Đạt |
 | Dry-run | PASS |
+| Backup trước deploy lần 1 | PASS cả ba router |
 | Deploy thật lần 1 | PASS cả ba router |
+| Backup trước deploy lần 2 | PASS cả ba router |
 | Deploy thật lần 2 | PASS cả ba router |
-| Kiểm tra running-config | Đạt |
+| Kiểm tra running-config ba router | Đạt |
 | Xử lý lỗi `%` | Đạt qua unit test giả lập |
 | Không tự động lưu cấu hình | Đạt |
 
@@ -228,12 +301,16 @@ Các file minh chứng được lưu trong repository:
 | `scripts/inventory.yaml` | Dữ liệu cấu hình ba router |
 | `scripts/templates/ospf.j2` | Template Jinja2 |
 | `docs/evidence/hien/B02_dry_run_output.txt` | Kết quả dry-run |
-| `docs/evidence/hien/B03_deploy_repeatability.txt` | Output hai lần deploy thật và exit code |
-| `docs/evidence/hien/B03_R1-0850_running_20261221-100929.txt` | Running-config R1 |
-| `docs/evidence/hien/B03_R2-0850_running_20261221-100929.txt` | Running-config R2 |
-| `docs/evidence/hien/B03_R3-0850_running_20261221-100929.txt` | Running-config R3 |
+| `docs/evidence/hien/B03_deploy_repeatability.txt` | Output hai lần deploy thật và exit code trong lần kiểm thử B03 |
+| `docs/evidence/hien/B03_R1-0850_running_20261221-100929.txt` | Running-config R1 trong lần kiểm thử B03 |
+| `docs/evidence/hien/B03_R2-0850_running_20261221-100929.txt` | Running-config R2 trong lần kiểm thử B03 |
+| `docs/evidence/hien/B03_R3-0850_running_20261221-100929.txt` | Running-config R3 trong lần kiểm thử B03 |
 | `docs/evidence/hien/B03_unit_tests.txt` | Kết quả unit test |
+| `docs/evidence/hien/B04_backup_deploy.txt` | Tổng hợp kết quả hai lần backup và hai lần deploy thật trong B04 |
+| `docs/evidence/hien/B04_R1-0850_running.txt` | Running-config R1 sau kiểm thử B04 |
+| `docs/evidence/hien/B04_R2-0850_running.txt` | Running-config R2 sau kiểm thử B04 |
+| `docs/evidence/hien/B04_R3-0850_running.txt` | Running-config R3 sau kiểm thử B04 |
 
-**Kết luận:** Phần B đã hoàn thành các nội dung B01, B02 và B03 theo kết quả kiểm thử trên Docker lab của nhóm. Cấu hình được triển khai thành công trên cả ba router, chạy lặp lại không phát sinh lỗi và không tự động lưu cấu hình.
+**Kết luận:**
 
-Việc kiểm tra hội tụ OSPF, neighbor, route, điều kiện lưu cấu hình khi PASS và sao lưu theo quy trình chung thuộc phần kiểm tra và sao lưu của nhóm.
+Phần B đã hoàn thành các nội dung B01, B02, B03 và B04 theo kết quả kiểm thử trên Docker lab của nhóm. Inventory và template tạo được cấu hình tương ứng cho ba router; chương trình deploy triển khai thành công hai lần liên tiếp; chương trình backup sao lưu thành công cấu hình của cả ba router trước mỗi lần deploy. Các file running-config xác nhận cấu hình đã được áp dụng và chương trình không tự động lưu cấu hình.
